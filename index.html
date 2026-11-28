@@ -189,23 +189,43 @@
     position:relative;
   }
   .card-art svg{width:52%;height:52%;}
+  .card-art.has-photo{aspect-ratio:1/1;}
   .card-art, .card-name{cursor:pointer;}
   /* Карточка товара (открывается по картинке или названию) */
   .product-art{aspect-ratio:1.6/1;max-height:30vh;width:100%;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;background:var(--surface-alt);}
   .product-art svg{width:38%;height:38%;}
+  .card-art img,.cart-row-art img{width:100%;height:100%;object-fit:cover;object-position:50% 52%;display:block;}
+  .product-gallery{position:relative;}
+  .product-photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:pointer;}
+  .product-photos::-webkit-scrollbar{display:none;}
+  .photo-badge{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12.5px;padding:4px 10px;border-radius:999px;pointer-events:none;}
+  .photo-dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;pointer-events:none;}
+  .photo-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);}
+  .photo-dots i.on{background:#fff;}
+  .product-photos img{flex:0 0 100%;aspect-ratio:1/1;object-fit:cover;object-position:50% 52%;border-radius:var(--radius-md);scroll-snap-align:center;}
+  .product-desc{font-size:14.5px;margin:8px 0 0;line-height:1.4;}
+  .product-desc:empty,.product-pairing:empty{display:none;}
+  .product-pairing{color:var(--muted);font-size:13.5px;margin:8px 0 0;}
+  .product-tagline{font-size:15px;margin:10px 0 0;}
+  .product-tagline:empty{display:none;}
   .product-unit{color:var(--muted);font-size:13.5px;margin:10px 0 4px;}
   .product-price{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;margin:4px 0 14px;}
   .card-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1;}
-  .card-name{font-family:"Fraunces",serif;font-weight:600;font-size:15px;line-height:1.2;}
-  .card-desc{font-size:11.5px;color:var(--muted);line-height:1.35;min-height:29px;}
+  /* Название всегда занимает место под две строки (длиннее — обрезается «…»),
+     поэтому цена и кнопка во всех карточках ряда стоят на одной высоте. */
+  .card-name{font-family:"Fraunces",serif;font-weight:600;font-size:15px;line-height:1.2;
+    min-height:2.4em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+  .card-desc{font-size:11.5px;color:var(--muted);line-height:1.35;min-height:2.7em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
   .card-foot{
-    margin-top:6px;
+    margin-top:auto;padding-top:6px;
     display:flex;
     flex-direction:column;
     align-items:stretch;
     gap:8px;
   }
   .price{font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .price-row{display:flex;align-items:baseline;gap:8px;}
+  .weight{font-size:12px;color:var(--muted);white-space:nowrap;}
 
   .add-btn{
     width:100%;
@@ -474,6 +494,13 @@
 <script async src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
+<script>
+// Витрина открывается только внутри Telegram: в обычном браузере platform = "unknown".
+if (!(window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram.WebApp.platform !== "unknown")) {
+  location.replace("https://buhanka.by/");
+  throw new Error("not in telegram");
+}
+</script>
 <div class="app">
 
   <header class="top" id="topHeader">
@@ -686,7 +713,7 @@
   // не значит. Сейчас здесь временный HTTPS-туннель (cloudflared) на локальный
   // uvicorn — для тестирования; после деплоя (см. deploy/README.md) замените
   // на постоянный публичный https-адрес бэкенда.
-  var API_BASE_URL = "https://srv2062571.hstgr.cloud";
+  var API_BASE_URL = "https://buhanka.by";
   var MAX_QTY = 99; // то же ограничение проверяет сервер (MAX_ITEM_QTY)
   var MAX_GRAMS = 9980; // для весовых товаров — сервер (MAX_ITEM_GRAMS)
 
@@ -866,6 +893,13 @@
   var chipsEl = document.getElementById("chips");
   var mainEl = document.getElementById("main");
 
+  // Вес для карточки: «480 г» или для упаковки «8 × 70 г»; нет веса — пусто.
+  function weightText(p){
+    var w = Number(p.weight_g);
+    if (!(w > 0)) return "";
+    var g = String(Math.round(w * 10) / 10).replace(".", ",") + " г";
+    return p.pack_count > 1 ? p.pack_count + " × " + g : g;
+  }
   function fmt(n){
     return n.toFixed(2).replace(/\.00$/,"") + " BYN";
   }
@@ -899,6 +933,20 @@
     mainEl.appendChild(grid);
   }
 
+  // Фото из админки (первое — целый хлеб); нет фото — иконка, как раньше.
+  function photoUrl(ph){ return /^https?:/.test(ph.url) ? ph.url : API_BASE_URL + ph.url; }
+  function setArt(el, p){
+    if (p.photos && p.photos.length) {
+      var img = document.createElement("img");
+      img.loading = "lazy"; img.alt = p.name; img.src = photoUrl(p.photos[0]);
+      img.onerror = function(){ el.classList.remove("has-photo"); el.innerHTML = ICONS[p._icon]; };
+      el.classList.add("has-photo");
+      el.innerHTML = ""; el.appendChild(img);
+    } else {
+      el.innerHTML = ICONS[p._icon];
+    }
+  }
+
   function renderCard(p){
     var card = document.createElement("div");
     card.className = "card";
@@ -906,21 +954,32 @@
     var art = document.createElement("div");
     art.className = "card-art";
     art.style.background = "var(--surface-alt)";
-    art.innerHTML = ICONS[p._icon];
+    setArt(art, p);
     card.appendChild(art);
 
     var body = document.createElement("div");
     body.className = "card-body";
     body.innerHTML =
       '<div class="card-name">' + p.name + '</div>' +
-      '<div class="card-desc">' + p.desc + '</div>';
+      '<div class="card-desc"></div>';
+    body.querySelector(".card-desc").textContent = p.tagline || p.desc;
 
     var foot = document.createElement("div");
     foot.className = "card-foot";
+    var priceRow = document.createElement("div");
+    priceRow.className = "price-row";
     var price = document.createElement("span");
     price.className = "price";
     price.textContent = fmt(p.price);
-    foot.appendChild(price);
+    priceRow.appendChild(price);
+    var wt = weightText(p);
+    if (wt) {
+      var wEl = document.createElement("span");
+      wEl.className = "weight";
+      wEl.textContent = wt;
+      priceRow.appendChild(wEl);
+    }
+    foot.appendChild(priceRow);
 
     var ctrl = document.createElement("div");
     ctrl.id = "ctrl-" + p.id;
@@ -939,15 +998,62 @@
   var scrimProduct = document.getElementById("scrimProduct");
   var viewing = null, viewStart = 0, lastViewed = null;
 
+  // Фото в карточке: нажатие или свайп переключает «целый» ↔ «в разрезе».
+  var PHOTO_LABELS = { whole: "Целый", cut: "В разрезе" };
+  function buildGallery(box, p){
+    box.className = "product-gallery";
+    var strip = document.createElement("div");
+    strip.className = "product-photos";
+    p.photos.forEach(function(ph){
+      var img = document.createElement("img");
+      img.alt = p.name; img.src = photoUrl(ph);
+      strip.appendChild(img);
+    });
+    box.appendChild(strip);
+    if (p.photos.length < 2) return;
+    var badge = document.createElement("div");
+    badge.className = "photo-badge";
+    var dots = document.createElement("div");
+    dots.className = "photo-dots";
+    p.photos.forEach(function(){ dots.appendChild(document.createElement("i")); });
+    box.appendChild(badge); box.appendChild(dots);
+    function current(){ return Math.round(strip.scrollLeft / (strip.clientWidth + 8)); }
+    function mark(){
+      var i = Math.min(current(), p.photos.length - 1);
+      // Подпись называет то, что покажет следующее нажатие.
+      var next = p.photos[(i + 1) % p.photos.length];
+      badge.textContent = "Показать: " + (PHOTO_LABELS[next.kind] || "ещё").toLowerCase();
+      [].forEach.call(dots.children, function(d, k){ d.className = k === i ? "on" : ""; });
+    }
+    strip.addEventListener("scroll", mark);
+    strip.addEventListener("click", function(){
+      var next = (current() + 1) % p.photos.length;
+      strip.scrollTo({ left: next * (strip.clientWidth + 8), behavior: "smooth" });
+    });
+    mark();
+  }
+
   function openProduct(p){
     closeProductTracking();
     document.getElementById("productName").textContent = p.name;
     var body = document.getElementById("productBody");
     body.innerHTML =
-      '<div class="product-art">' + ICONS[p._icon] + '</div>' +
+      '<div class="product-art"></div>' +
+      '<div class="product-tagline"></div>' +
+      '<div class="product-desc"></div>' +
+      '<div class="product-pairing"></div>' +
       '<div class="product-unit"></div>' +
       '<div class="product-price">' + fmt(p.price) + '</div>';
-    body.querySelector(".product-unit").textContent = p.desc || "";
+    var artBox = body.querySelector(".product-art");
+    if (p.photos && p.photos.length) {
+      buildGallery(artBox, p);
+    } else {
+      artBox.innerHTML = ICONS[p._icon];
+    }
+    body.querySelector(".product-tagline").textContent = p.tagline || "";
+    body.querySelector(".product-desc").textContent = p.description || "";
+    body.querySelector(".product-pairing").textContent = p.pairing ? "С чем есть: " + p.pairing : "";
+    body.querySelector(".product-unit").textContent = weightText(p) || p.desc || "";
     var ctrl = document.createElement("div");
     ctrl.id = "pctrl-" + p.id;
     renderCtrl(ctrl, p);
@@ -1104,11 +1210,12 @@
       var row = document.createElement("div");
       row.className = "cart-row";
       row.innerHTML =
-        '<div class="cart-row-art" style="background:var(--surface-alt)">' + ICONS[p._icon] + '</div>' +
+        '<div class="cart-row-art" style="background:var(--surface-alt)"></div>' +
         '<div class="cart-row-info">' +
           '<div class="cart-row-name">' + p.name + '</div>' +
           '<div class="cart-row-price" data-qty-price="' + id + '">' + fmt(p.price) + ' × ' + formatUnitQty(p, cart[id]) + '</div>' +
         '</div>';
+      setArt(row.querySelector(".cart-row-art"), p);
       var ctrl = document.createElement("div");
       ctrl.id = "cctrl-" + id;
       renderCtrl(ctrl, p);
