@@ -392,6 +392,35 @@
   .about-section h3{margin:0 0 6px;font-size:14px;font-weight:600;}
   .about-section p{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted);white-space:pre-line;}
 
+  /* ---------- «Приглашения»: плашка скидки, баллы, правила ---------- */
+  .loyalty-note{font-size:13px;line-height:1.4;padding:10px 12px;border-radius:12px;background:var(--surface-alt);margin:10px 0;}
+  .loyalty-note small{display:block;color:var(--muted);margin-top:4px;font-size:12px;}
+  .points-box{padding:10px 12px;border-radius:12px;background:var(--surface-alt);margin:10px 0;}
+  .points-box label{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;cursor:pointer;}
+  .points-box input{width:20px;height:20px;margin:0;accent-color:var(--accent);}
+  .points-info{margin:6px 0 0;font-size:13px;color:var(--muted);}
+  .points-balance{font-size:20px;font-weight:800;margin:4px 0 8px;font-variant-numeric:tabular-nums;}
+  .pre-text{white-space:pre-line;font-size:13.5px;line-height:1.5;margin:0 0 10px;}
+  .link-btn{background:none;border:none;padding:0;font:inherit;font-size:13.5px;color:var(--ink);text-decoration:underline;cursor:pointer;}
+  .invite-link{width:100%;border:1px solid var(--line);background:var(--surface-alt);color:var(--ink);border-radius:12px;padding:12px;font:inherit;font-size:13.5px;margin:4px 0 8px;}
+  /* Страница согласия (макеты «Окно согласия — 1/2»): на весь экран поверх витрины */
+  .consent-page{position:fixed;inset:0;z-index:44;background:var(--surface);display:flex;flex-direction:column;max-width:480px;margin:0 auto;}
+  .consent-page[hidden]{display:none;}
+  .consent-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px 4px;flex-shrink:0;}
+  .consent-head h2{margin:0;font-size:19px;font-weight:700;line-height:1.3;}
+  .consent-body{flex:1;overflow-y:auto;padding:0 20px 12px;font-size:14px;line-height:1.45;}
+  .consent-sub{margin:0 0 12px;color:var(--muted);}
+  .consent-main{display:grid;gap:8px;margin-bottom:14px;}
+  .consent-foot{flex-shrink:0;border-top:1px solid var(--line);padding:12px 20px calc(14px + max(env(safe-area-inset-bottom,0px), var(--tg-safe-bottom)));}
+  .consent-checks{display:grid;gap:12px;}
+  .consent-check{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:14px;}
+  .consent-check input{margin:2px 0 0;width:20px;height:20px;flex-shrink:0;accent-color:var(--accent);}
+  .consent-link{color:var(--accent);text-decoration:underline;text-underline-offset:2px;}
+  .consent-more{margin:8px 0 0 30px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:13px;}
+  .consent-more[hidden]{display:none;}
+  .consent-buttons{display:flex;gap:8px;}
+  .consent-buttons .btn{flex:1;margin-top:0;padding:13px 8px;}
+
   .summary-row{
     display:flex;justify-content:space-between;
     font-size:14px;padding:6px 0;color:var(--muted);
@@ -514,6 +543,9 @@ if (!(window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram
       </div>
     </div>
     <div class="header-actions">
+      <button class="icon-btn" id="pointsBtn" aria-label="Мои баллы" hidden>
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8L12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
       <button class="icon-btn" id="ordersBtn" aria-label="Мои заказы">
         <svg viewBox="0 0 24 24" fill="none"><path d="M7 3h10a1 1 0 0 1 1 1v16l-3-2-2 2-2-2-2 2-3-2V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8h6M9 11.5h6M9 15h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
       </button>
@@ -590,8 +622,14 @@ if (!(window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram
       <label>Комментарий</label>
       <textarea id="comment" rows="2" placeholder="Пожелания к заказу (необязательно)"></textarea>
     </div>
+    <div class="loyalty-note" id="checkoutDiscount" hidden></div>
+    <div class="points-box" id="pointsBox" hidden>
+      <label><input type="checkbox" id="usePoints"> Оплатить баллами</label>
+      <p class="points-info" id="pointsInfo" hidden></p>
+    </div>
     <div class="summary-row"><span>Товары</span><span id="sumItems">0 BYN</span></div>
     <div class="summary-row total"><span>Итого</span><span id="sumTotal">0 BYN</span></div>
+    <div class="summary-row" id="sumMoneyRow" hidden><span>К оплате деньгами</span><span id="sumMoney">0 BYN</span></div>
   </div>
   <div class="sheet-foot">
     <button class="btn btn-primary" id="submitOrder">Подтвердить заказ</button>
@@ -629,6 +667,94 @@ if (!(window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram
     <button class="sheet-close" id="closeAbout">&times;</button>
   </div>
   <div class="sheet-body" id="aboutBody"></div>
+</div>
+
+<!-- Points sheet («Мои баллы») -->
+<div class="scrim" id="scrimPoints"></div>
+<div class="sheet" id="sheetPoints">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2>Мои баллы</h2>
+    <button class="sheet-close" id="closePoints">&times;</button>
+  </div>
+  <div class="sheet-body">
+    <p class="points-balance" id="pointsBalance"></p>
+    <div class="loyalty-note" id="pointsDiscount" hidden></div>
+    <div class="about-section"><p>10 баллов = 1 BYN, баллами можно оплатить до 100 % заказа.</p></div>
+    <button type="button" class="btn btn-ghost" id="pointsInviteBtn">🤝 Пригласить друга</button>
+    <p><button type="button" class="link-btn" id="pointsRulesLink">Правила</button></p>
+  </div>
+</div>
+
+<!-- «Пригласить друга»: ссылка и только итоги (после согласия пригласившего) -->
+<div class="scrim" id="scrimFriend"></div>
+<div class="sheet" id="sheetFriend">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2>Пригласить друга</h2>
+    <button class="sheet-close" id="closeFriend">&times;</button>
+  </div>
+  <div class="sheet-body">
+    <p class="pre-text">Отправьте эту ссылку знакомому. Кто закажет по ней обед, получит скидку, а вы — баллы.</p>
+    <input class="invite-link" id="friendLink" readonly>
+    <button type="button" class="btn btn-primary" id="friendCopy">Скопировать</button>
+    <div class="summary-row"><span>Пришло по ссылке</span><b id="friendCame">0</b></div>
+    <div class="summary-row"><span>Из них заказали</span><b id="friendOrdered">0</b></div>
+    <div class="summary-row"><span>Ваш баланс</span><b id="friendBalance">0</b></div>
+  </div>
+</div>
+
+<!-- Страница согласия «Приглашения» (приглашённый / пригласивший): главное → три галочки → ответ.
+     Ссылка в подписи раскрывает подробный текст под галочкой и галочку не ставит. -->
+<div class="consent-page" id="consentPage" hidden>
+  <div class="consent-head">
+    <h2 id="consentTitle"></h2>
+    <button class="sheet-close" id="consentClose" aria-label="Закрыть">&times;</button>
+  </div>
+  <div class="consent-body">
+    <p class="consent-sub" id="consentSub"></p>
+    <div class="consent-main" id="consentMain"></div>
+    <div class="consent-checks">
+      <div>
+        <label class="consent-check">
+          <input type="checkbox" id="consentRulesCheck">
+          <span>Я ознакомился(ась) с <a href="#" class="consent-link" data-more="consentRulesText">правилами программы</a></span>
+        </label>
+        <p class="consent-more pre-text" id="consentRulesText" hidden></p>
+      </div>
+      <div>
+        <label class="consent-check">
+          <input type="checkbox" id="consentDataCheck">
+          <span>Даю согласие на <a href="#" class="consent-link" data-more="consentDataText">обработку моих данных</a></span>
+        </label>
+        <p class="consent-more pre-text" id="consentDataText" hidden></p>
+      </div>
+      <div>
+        <label class="consent-check">
+          <input type="checkbox" id="consentAbroadCheck">
+          <span>Согласен(на) на <a href="#" class="consent-link" data-more="consentAbroadText">передачу данных за границу</a></span>
+        </label>
+        <p class="consent-more pre-text" id="consentAbroadText" hidden></p>
+      </div>
+    </div>
+  </div>
+  <div class="consent-foot">
+    <div class="consent-buttons">
+      <button class="btn btn-primary" id="consentYes" disabled>Подтвердить</button>
+      <button class="btn btn-ghost" id="consentNo">Не согласен</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rules sheet — поверх «Моих баллов» -->
+<div class="scrim" id="scrimRules" style="z-index:42"></div>
+<div class="sheet" id="sheetRules" style="z-index:43">
+  <div class="sheet-handle"></div>
+  <div class="sheet-head">
+    <h2>Правила «Приглашений»</h2>
+    <button class="sheet-close" id="closeRules">&times;</button>
+  </div>
+  <div class="sheet-body"><p class="pre-text" id="rulesText"></p></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1224,6 +1350,11 @@ if (!(window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram
     });
     foot.innerHTML = '<button class="btn btn-primary" id="toCheckout2">Оформить заказ · ' + fmt(cartTotal()) + '</button>';
     document.getElementById("toCheckout2").onclick = openCheckout;
+    var note = document.createElement("div");
+    note.className = "loyalty-note";
+    note.id = "cartDiscount";
+    body.appendChild(note);
+    fillDiscountNote(note);
   }
 
   document.getElementById("cartBar").onclick = openCart;
@@ -1240,6 +1371,7 @@ if (!(window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram
     closeCartFn();
     document.getElementById("sumItems").textContent = fmt(cartTotal());
     document.getElementById("sumTotal").textContent = fmt(cartTotal());
+    renderLoyalty();
     sheetCheckout.classList.add("show");
     scrimCheckout.classList.add("show");
     track("checkout_step", { detail: "form" });
@@ -1420,6 +1552,11 @@ if (!(window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram
       // Отложенное сохранение корзины не должно прийти после заказа и вернуть её.
       clearTimeout(cartTimer); cartDirty = false;
       order.init_data = tg.initData;
+      // «Оплатить баллами»: сколько реально спишется — решает сервер (баланс, сумма после скидки).
+      if (document.getElementById("usePoints").checked){
+        var spend = pointsToSpend();
+        if (spend > 0) order.points = spend;
+      }
       fetch(API_BASE_URL + "/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1587,6 +1724,277 @@ if (!(window.Telegram && Telegram.WebApp && Telegram.WebApp.platform && Telegram
   }
   document.getElementById("closeAbout").onclick = closeAboutFn;
   scrimAbout.onclick = closeAboutFn;
+
+  /* ---------------- «Приглашения»: окно согласия, скидка, баллы ---------------- */
+  // Всё только по подписи Telegram. Нет initData, программа выключена или сервер не ответил —
+  // витрина работает как раньше: кнопка баллов скрыта, плашек и переключателя нет.
+  var loyalty = null;      // ответ /api/loyalty
+  var inviteShown = false; // окно согласия — один раз за открытие витрины
+  var rulesCache = null;
+
+  function pointsWord(n){
+    n = Math.abs(n);
+    if (n % 10 === 1 && n % 100 !== 11) return "балл";
+    if (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14)) return "балла";
+    return "баллов";
+  }
+
+  function loyaltyActive(){ return !!(loyalty && loyalty.enabled && tg && tg.initData); }
+
+  // Плашка скидки: цифры только из ответа сервера; сумму на витрине не пересчитываем.
+  function fillDiscountNote(el){
+    var d = loyaltyActive() ? loyalty.discount : null;
+    el.textContent = "";
+    if (!d){ el.hidden = true; return; }
+    el.appendChild(document.createTextNode(
+      "Скидка приглашённого " + d.percent + " % на один «Комплексный обед» — заказ № " +
+      d.order_number + ", осталось дней: " + d.days_left));
+    var small = document.createElement("small");
+    small.textContent = "скидка применится при подтверждении";
+    el.appendChild(small);
+    el.hidden = false;
+  }
+
+  function pointsToSpend(){
+    if (!loyaltyActive() || !(loyalty.balance > 0)) return 0;
+    var perByn = loyalty.points_per_byn || 10;
+    var cap = Math.floor(Math.round(cartTotal() * 100) * perByn / 100);
+    return Math.max(0, Math.min(loyalty.balance, cap));
+  }
+
+  function updatePointsBox(){
+    var box = document.getElementById("pointsBox");
+    var check = document.getElementById("usePoints");
+    var info = document.getElementById("pointsInfo");
+    var moneyRow = document.getElementById("sumMoneyRow");
+    if (!loyaltyActive() || !(loyalty.balance > 0)){
+      box.hidden = true; check.checked = false; info.hidden = true; moneyRow.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    if (!check.checked){ info.hidden = true; moneyRow.hidden = true; return; }
+    var n = pointsToSpend();
+    var byn = n / (loyalty.points_per_byn || 10);
+    info.textContent = "Спишется " + n + " " + pointsWord(n) + " (" + fmt(byn) + ")" +
+      (loyalty.discount ? ". Если сработает скидка, спишется меньше — остаток останется на счёте" : "");
+    info.hidden = false;
+    document.getElementById("sumMoney").textContent = fmt(Math.max(0, cartTotal() - byn));
+    moneyRow.hidden = false;
+  }
+  document.getElementById("usePoints").onchange = updatePointsBox;
+
+  function renderLoyalty(){
+    document.getElementById("pointsBtn").hidden = !loyaltyActive();
+    fillDiscountNote(document.getElementById("checkoutDiscount"));
+    updatePointsBox();
+    var cartNote = document.getElementById("cartDiscount");
+    if (cartNote) fillDiscountNote(cartNote);
+    if (loyaltyActive()){
+      var b = loyalty.balance || 0;
+      document.getElementById("pointsBalance").textContent =
+        b + " " + pointsWord(b) + " = " + fmt(Number(loyalty.balance_byn) || 0);
+      fillDiscountNote(document.getElementById("pointsDiscount"));
+    }
+  }
+
+  function setLoyalty(state){
+    loyalty = (state && typeof state === "object") ? state : null;
+    renderLoyalty();
+    if (loyaltyActive() && loyalty.pending_invite && loyalty.invite_window_text && !inviteShown){
+      inviteShown = true;
+      openConsent("invitee", loyalty.invite_window_text, loyalty.consent_data_text, loyalty.consent_abroad_text);
+    }
+  }
+
+  function loadLoyalty(){
+    if (!tg || !tg.initData) return;
+    fetch(API_BASE_URL + "/api/loyalty?init_data=" + encodeURIComponent(tg.initData), { cache: "no-store" })
+      .then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then(setLoyalty)
+      .catch(function(){});
+  }
+
+  function sheetToggle(name, show){
+    var fn = show ? "add" : "remove";
+    document.getElementById("sheet" + name).classList[fn]("show");
+    document.getElementById("scrim" + name).classList[fn]("show");
+  }
+
+  function loadRules(el){
+    if (rulesCache){ el.textContent = rulesCache; return; }
+    el.textContent = "Загружаем…";
+    if (!tg || !tg.initData){ el.textContent = "Правила доступны при открытии через бота"; return; }
+    fetch(API_BASE_URL + "/api/rules?init_data=" + encodeURIComponent(tg.initData), { cache: "no-store" })
+      .then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then(function(data){
+        rulesCache = (data && typeof data.text === "string") ? data.text : "";
+        el.textContent = rulesCache || "Правила появятся здесь позже";
+      })
+      .catch(function(){ el.textContent = "Не удалось загрузить правила. Попробуйте ещё раз позже."; });
+  }
+
+  /* Страница согласия: главное (строки окна из ядра) → три галочки (правила, данные, заграница) → ответ.
+     Тексты блоков 2–3 приходят с сервера (витрина копий не хранит). Ссылка в подписи раскрывает текст
+     под галочкой и галочку не ставит. Все тексты — только textContent. Закрыли без ответа —
+     при следующем открытии покажется снова. */
+  var consentRole = null;
+  var consentPage = document.getElementById("consentPage");
+  var consentChecks = {
+    rules: document.getElementById("consentRulesCheck"),
+    data: document.getElementById("consentDataCheck"),
+    abroad: document.getElementById("consentAbroadCheck")
+  };
+  var consentYes = document.getElementById("consentYes");
+  var consentNo = document.getElementById("consentNo");
+
+  function consentAllChecked(){
+    return consentChecks.rules.checked && consentChecks.data.checked && consentChecks.abroad.checked;
+  }
+
+  function openConsent(role, text, dataText, abroadText){
+    consentRole = role;
+    var blocks = String(text || "").split(/\n\s*\n/);
+    var head = (blocks.shift() || "").split("\n");
+    document.getElementById("consentTitle").textContent = head[0] || "";
+    document.getElementById("consentSub").textContent = head.slice(1).join(" ");
+    var main = document.getElementById("consentMain");
+    main.textContent = "";
+    blocks.forEach(function(line){
+      var div = document.createElement("div");
+      div.textContent = line;
+      main.appendChild(div);
+    });
+    loadRules(document.getElementById("consentRulesText"));
+    document.getElementById("consentDataText").textContent = String(dataText || "");
+    document.getElementById("consentAbroadText").textContent = String(abroadText || "");
+    consentPage.querySelectorAll(".consent-more").forEach(function(el){ el.hidden = true; });
+    Object.keys(consentChecks).forEach(function(k){ consentChecks[k].checked = false; });
+    consentYes.disabled = true;
+    consentNo.disabled = false;
+    consentYes.textContent = role === "inviter" ? "Подтвердить, дайте ссылку" : "Подтвердить";
+    consentPage.hidden = false;
+    consentPage.querySelector(".consent-body").scrollTop = 0;
+  }
+  function closeConsent(){ consentPage.hidden = true; consentRole = null; }
+
+  Object.keys(consentChecks).forEach(function(k){
+    consentChecks[k].onchange = function(){ consentYes.disabled = !consentAllChecked(); };
+  });
+  consentPage.querySelectorAll(".consent-link").forEach(function(a){
+    a.onclick = function(e){
+      e.preventDefault();   // ссылка внутри подписи галочки: только раскрыть текст, галочку не ставить
+      e.stopPropagation();
+      var more = document.getElementById(a.getAttribute("data-more"));
+      more.hidden = !more.hidden;
+    };
+  });
+
+  function postAnswer(path, accept, onState){
+    consentYes.disabled = consentNo.disabled = true;
+    var body = { init_data: tg.initData, accept: accept };
+    if (accept){
+      body.rules = consentChecks.rules.checked;
+      body.data = consentChecks.data.checked;
+      body.abroad = consentChecks.abroad.checked;
+    }
+    fetch(API_BASE_URL + path, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(body)
+    })
+      .then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then(function(state){ closeConsent(); onState(state); })
+      .catch(function(){
+        consentNo.disabled = false;
+        consentYes.disabled = !consentAllChecked();
+        showToast("Не удалось отправить ответ. Попробуйте ещё раз");
+      });
+  }
+
+  function answerConsent(accept){
+    if (!tg || !tg.initData){ closeConsent(); return; }
+    if (accept && !consentAllChecked()) return;
+    if (consentRole === "invitee"){
+      postAnswer("/api/loyalty/answer", accept, function(state){
+        setLoyalty(state);
+        showToast(accept ? "✅ Согласие получено. Скидка включена" : "Хорошо, заказывайте как обычно");
+      });
+    } else if (consentRole === "inviter"){
+      if (!accept){ closeConsent(); showToast("Хорошо. Ссылку не выдаём"); return; }
+      postAnswer("/api/inviter/answer", true, function(state){
+        if (state && state.agreed){ showToast("✅ Согласие получено"); openFriend(state); }
+      });
+    }
+  }
+  consentYes.onclick = function(){ answerConsent(true); };
+  consentNo.onclick = function(){ answerConsent(false); };
+  document.getElementById("consentClose").onclick = closeConsent;
+
+  /* «Пригласить друга»: без согласия — страница согласия пригласившего, после — ссылка и итоги. */
+  function openFriend(state){
+    var link = document.getElementById("friendLink");
+    link.value = state.link || "";
+    document.getElementById("friendCopy").disabled = !state.link;
+    document.getElementById("friendCame").textContent = String(Number(state.came) || 0);
+    document.getElementById("friendOrdered").textContent = String(Number(state.ordered) || 0);
+    var b = Number(state.balance) || 0;
+    document.getElementById("friendBalance").textContent = b + " " + pointsWord(b);
+    sheetToggle("Friend", true);
+  }
+  function closeFriendFn(){ sheetToggle("Friend", false); }
+  document.getElementById("closeFriend").onclick = closeFriendFn;
+  document.getElementById("scrimFriend").onclick = closeFriendFn;
+
+  function openInviter(){
+    if (!tg || !tg.initData) return;
+    fetch(API_BASE_URL + "/api/inviter?init_data=" + encodeURIComponent(tg.initData), { cache: "no-store" })
+      .then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then(function(state){
+        if (!state || typeof state !== "object") return;
+        if (state.agreed){ openFriend(state); return; }
+        if (!state.enabled){ showToast("Программа сейчас не принимает новых участников"); return; }
+        openConsent("inviter", state.window_text, state.consent_data_text, state.consent_abroad_text);
+      })
+      .catch(function(){ showToast("Не удалось загрузить. Попробуйте позже"); });
+  }
+
+  document.getElementById("friendCopy").onclick = function(){
+    var input = document.getElementById("friendLink");
+    if (!input.value) return;
+    function fallback(){
+      input.select();
+      try { document.execCommand("copy"); showToast("Ссылка скопирована"); }
+      catch(e){ showToast("Выделите ссылку и скопируйте вручную"); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(input.value).then(function(){ showToast("Ссылка скопирована"); }, fallback);
+    } else fallback();
+  };
+
+  function openRules(){
+    sheetToggle("Rules", true);
+    loadRules(document.getElementById("rulesText"));
+  }
+  function closeRulesFn(){ sheetToggle("Rules", false); }
+  document.getElementById("pointsRulesLink").onclick = openRules;
+  document.getElementById("closeRules").onclick = closeRulesFn;
+  document.getElementById("scrimRules").onclick = closeRulesFn;
+
+  function openPoints(){
+    renderLoyalty();
+    sheetToggle("Points", true);
+    loadLoyalty();
+  }
+  function closePointsFn(){ sheetToggle("Points", false); }
+  document.getElementById("pointsBtn").onclick = openPoints;
+  document.getElementById("closePoints").onclick = closePointsFn;
+  document.getElementById("scrimPoints").onclick = closePointsFn;
+  document.getElementById("pointsInviteBtn").onclick = function(){ closePointsFn(); openInviter(); };
+
+  // Кнопка бота «Открыть условия»: ?consent=invitee — окно откроет ответ /api/loyalty
+  // (если согласие ещё нужно); ?consent=inviter — сразу страница пригласившего.
+  if (/[?&]consent=inviter(&|$)/.test(location.search)) openInviter();
+  loadLoyalty();
 
   /* ---------------- Header shadow on scroll ---------------- */
   window.addEventListener("scroll", function(){
